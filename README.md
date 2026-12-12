@@ -5,14 +5,23 @@ Built with Node.js + [grammY](https://grammy.dev); the downloading is done by [y
 
 ## Setup
 
-1. Install Node.js 20.6+, ffmpeg and yt-dlp:
-   - Ubuntu/Debian: `sudo apt install ffmpeg` and `pipx install yt-dlp` (or download the binary from the yt-dlp releases page)
+1. Install Node.js 20.6+.
+2. Install **yt-dlp** and **ffmpeg** (the bot needs `yt-dlp`, `ffmpeg` and `ffprobe`):
+   - **Windows, option A (winget):** run `winget install yt-dlp.yt-dlp` and `winget install Gyan.FFmpeg`,
+     then **close and reopen your terminal** (and VS Code completely, if you use its terminal) so PATH is reloaded.
+   - **Windows, option B (no install):** make a `bin` folder next to `bot.js` and put these in it:
+     `yt-dlp.exe` from https://github.com/yt-dlp/yt-dlp/releases/latest, and
+     `ffmpeg.exe` + `ffprobe.exe` from the `bin` folder of the "release essentials" zip at https://www.gyan.dev/ffmpeg/builds/.
+     The bot finds them automatically.
    - macOS: `brew install ffmpeg yt-dlp`
-   - Windows: `winget install yt-dlp.yt-dlp Gyan.FFmpeg`
-2. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and copy the token.
-3. `cp .env.example .env` and put the token in `BOT_TOKEN`.
-4. `npm install`
-5. `npm start`
+   - Linux: `sudo apt install ffmpeg` and `pipx install yt-dlp`
+
+   Check: `yt-dlp --version` and `ffmpeg -version` should both print a version.
+3. Create a bot with [@BotFather](https://t.me/BotFather) (`/newbot`) and copy the token.
+4. Copy `.env.example` to `.env` and put the token in `BOT_TOKEN`.
+5. `npm install`
+6. `npm start` prints the yt-dlp/ffmpeg versions it found, then `Running as @yourbot`.
+   If a tool is missing it stops right away and tells you which one.
 
 Update yt-dlp often (`yt-dlp -U`, or `pipx upgrade yt-dlp`): YouTube changes things all the time and old versions stop working.
 
