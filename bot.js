@@ -1,10 +1,10 @@
 // YouTube downloader Telegram bot (grammY + yt-dlp + ffmpeg)
 // Run: node --env-file=.env bot.js
 import { Bot, InlineKeyboard, InputFile } from "grammy";
-import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { chmod, copyFile, mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { checkTools, download, probe } from "./ytdlp.js";
+import { checkTools, download, probe, updateYtDlp } from "./ytdlp.js";
 
 const { BOT_TOKEN, BOT_API_ROOT, YT_COOKIES, YT_PROXY } = process.env;
 if (!BOT_TOKEN) throw new Error("Set BOT_TOKEN in .env");
@@ -17,11 +17,22 @@ const QUALITIES = [360, 480, 720, 1080];
 
 const bot = new Bot(BOT_TOKEN, BOT_API_ROOT ? { client: { apiRoot: BOT_API_ROOT } } : {});
 
+// yt-dlp writes the cookies file back after every run, and fails if it can't
+// (e.g. a read-only Docker volume). So it gets a private, writable copy.
+let cookiesCopy;
+if (YT_COOKIES) {
+  cookiesCopy = path.join(tmpdir(), "yt-bot-cookies.txt");
+  await copyFile(YT_COOKIES, cookiesCopy).catch(() => {
+    throw new Error(`YT_COOKIES file not found or not readable: ${YT_COOKIES}`);
+  });
+  await chmod(cookiesCopy, 0o600); // the copy keeps the original's read-only mode otherwise
+}
+
 // Extra flags for every yt-dlp call.
 const baseArgs = [
   "--no-playlist",
   "--js-runtimes", "node", // yt-dlp needs a JS runtime to solve YouTube's challenges
-  ...(YT_COOKIES ? ["--cookies", YT_COOKIES] : []),
+  ...(cookiesCopy ? ["--cookies", cookiesCopy] : []),
   ...(YT_PROXY ? ["--proxy", YT_PROXY] : []),
 ];
 
@@ -221,4 +232,15 @@ try {
   console.error(`\n❌ ${err.message}\n`);
   process.exit(1);
 }
+// YouTube changes often and old yt-dlp versions stop working. The Docker image
+// sets YT_DLP_AUTO_UPDATE=1 so yt-dlp updates itself at startup and every day.
+if (process.env.YT_DLP_AUTO_UPDATE === "1") {
+  const update = () =>
+    updateYtDlp()
+      .then((msg) => console.log(`yt-dlp update: ${msg}`))
+      .catch((err) => console.warn(`yt-dlp update failed: ${err.message}`));
+  update();
+  setInterval(update, 24 * 60 * 60 * 1000).unref();
+}
+
 bot.start({ onStart: (me) => console.log(`Running as @${me.username}`) });

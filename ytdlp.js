@@ -101,3 +101,10 @@ export async function checkTools() {
   }
   return versions;
 }
+
+// Updates the yt-dlp program itself (official standalone builds only).
+// Resolves with yt-dlp's last output line, e.g. "yt-dlp is up to date (...)".
+export async function updateYtDlp() {
+  const out = await run(["-U"], { timeout: 120_000 });
+  return out.trim().split("\n").pop();
+}
