@@ -1,0 +1,11 @@
+# YouTube changes often and old yt-dlp versions stop working, so update daily.
+[Unit]
+Description=Update yt-dlp every day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

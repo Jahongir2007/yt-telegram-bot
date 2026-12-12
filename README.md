@@ -25,6 +25,11 @@ Built with Node.js + [grammY](https://grammy.dev); the downloading is done by [y
 
 Update yt-dlp often (`yt-dlp -U`, or `pipx upgrade yt-dlp`): YouTube changes things all the time and old versions stop working.
 
+## Running it 24/7
+
+See [docs/deploy-oracle-cloud.md](docs/deploy-oracle-cloud.md) for a free Oracle Cloud server, with a
+setup script and auto-restart.
+
 ## Files
 
 - `bot.js`: Telegram side: link parsing, quality buttons, queue, upload, file_id cache

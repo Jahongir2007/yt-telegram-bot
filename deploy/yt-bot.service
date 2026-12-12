@@ -1,0 +1,20 @@
+# Installed by deploy/setup.sh. The __PLACEHOLDERS__ are filled in there.
+[Unit]
+Description=YouTube downloader Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__
+ExecStart=__NODE__ --env-file=.env bot.js
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+# Restart after crashes, and after a reboot (see WantedBy below).
+Restart=always
+RestartSec=10
+# Private /tmp for the downloads, wiped when the service stops.
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
