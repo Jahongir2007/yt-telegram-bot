@@ -25,10 +25,25 @@ Built with Node.js + [grammY](https://grammy.dev); the downloading is done by [y
 
 Update yt-dlp often (`yt-dlp -U`, or `pipx upgrade yt-dlp`): YouTube changes things all the time and old versions stop working.
 
+## Running it 24/7 with Docker
+
+On any Linux server with Docker:
+
+```bash
+cp .env.example .env    # put your BOT_TOKEN in it
+docker compose up -d --build
+docker compose logs -f
+```
+
+The image includes Node.js, yt-dlp and ffmpeg, restarts after crashes and reboots, and updates
+yt-dlp every day. For a step-by-step guide on a free Oracle Cloud server, including a proxy for
+when YouTube blocks the server, see [docs/deploy-oracle-cloud.md](docs/deploy-oracle-cloud.md).
+
 ## Files
 
 - `bot.js`: Telegram side: link parsing, quality buttons, queue, upload, file_id cache
 - `ytdlp.js`: runs `yt-dlp` / `ffprobe` as child processes (argument arrays, no shell)
+- `Dockerfile`, `compose.yaml`: the Docker image and how to run it
 
 ## Limits and production notes
 
@@ -36,8 +51,9 @@ Update yt-dlp often (`yt-dlp -U`, or `pipx upgrade yt-dlp`): YouTube changes thi
   To send up to 2 GB, run your own [Bot API server](https://github.com/tdlib/telegram-bot-api)
   (api_id/api_hash from https://my.telegram.org), call `logOut` once on the public API, and set
   `BOT_API_ROOT=http://localhost:8081`.
-- **"Sign in to confirm you're not a bot".** YouTube often blocks datacenter IPs. Set `YT_COOKIES` to a
-  Netscape cookies.txt exported from a *throwaway* Google account, and/or `YT_PROXY` to a residential proxy.
+- **"Sign in to confirm you're not a bot".** YouTube often blocks datacenter IPs. Set `YT_PROXY` to an
+  ISP or residential proxy (e.g. [Proxy-Seller ISP](https://proxy-seller.com/isp/)), and/or `YT_COOKIES`
+  to a Netscape cookies.txt exported from a *throwaway* Google account.
 - **Caches are in memory.** Move `fileIdCache` to Redis or a database so repeat requests stay
   instant after restarts, and so several bot instances can share them.
 - Respect copyright and YouTube's Terms of Service.

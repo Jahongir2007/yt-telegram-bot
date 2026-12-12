@@ -1,0 +1,8 @@
+.git
+node_modules
+.env
+bin
+data
+cookies.txt
+docs
+*.md

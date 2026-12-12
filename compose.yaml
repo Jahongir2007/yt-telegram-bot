@@ -1,0 +1,18 @@
+services:
+  bot:
+    build: .
+    image: yt-telegram-bot
+    container_name: yt-bot
+    env_file: .env
+    # Start again after a crash or a server reboot.
+    restart: unless-stopped
+    # Cleans up leftover ffmpeg processes after a download times out.
+    init: true
+    volumes:
+      # Optional files for the bot, e.g. cookies.txt (YT_COOKIES=./data/cookies.txt).
+      - ./data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
