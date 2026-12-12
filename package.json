@@ -1,0 +1,17 @@
+{
+  "name": "yt-bot",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node --env-file=.env bot.js"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "description": "Send it a YouTube link, then pick 360p/480p/720p/1080p or MP3, and it sends you the file. Built with Node.js + [grammY](https://grammy.dev); the downloading is done by [yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg.",
+  "main": "bot.js",
+  "keywords": []
+}
