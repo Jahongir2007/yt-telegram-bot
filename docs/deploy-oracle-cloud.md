@@ -1,7 +1,8 @@
 # Deploy on Oracle Cloud with Docker (24/7)
 
-This guide runs the bot in Docker on an Oracle Cloud ARM server with **2 CPUs and 12 GB RAM**.
-That fits Oracle's *Always Free* allowance, so the server costs **$0/month, also after the free
+This guide runs the bot in Docker on an Oracle Cloud ARM server with **2 CPUs and 12 GB RAM**, or,
+when Oracle has no ARM servers left, on its small free **x86 micro VM** with 1 GB RAM.
+Both fit Oracle's *Always Free* allowance, so the server costs **$0/month, also after the free
 trial ends**. The only thing you may pay for is a proxy, if YouTube blocks the server's IP.
 
 At the end you will have:
@@ -17,6 +18,7 @@ About 30–40 minutes of work. Everything on the server is copy and paste.
 | Item | What you get | Cost |
 |---|---|---|
 | Oracle VM (Always Free) | ARM VM with 2 OCPU + 12 GB RAM, up to 200 GB SSD storage, 10 TB outgoing traffic/month | **$0/month** |
+| or: Oracle micro VM (Always Free) | x86 VM.Standard.E2.1.Micro with 1/8 OCPU + 1 GB RAM, same storage and traffic | **$0/month** |
 | [Proxy-Seller ISP proxy](https://proxy-seller.com/isp/) (only if YouTube blocks Oracle) | 1 static IP from a home internet provider, unlimited traffic (fair use), up to 1 Gbps | about **$1–3 per IP per month** |
 | **Total** | | **$0, or about $3/month with one proxy IP** |
 
@@ -47,8 +49,10 @@ If you ever did pay for the same VM on a paid account, it would be about $36/mon
 
 1. Go to https://signup.cloud.oracle.com and sign up.
 2. **Choose your Home Region carefully. You can't change it later**, and free ARM servers only
-   exist in the home region. Pick one close to you. Very popular regions (Frankfurt, Ashburn, …)
-   often have "Out of capacity" problems, so a less busy region near you can be easier.
+   exist in the home region. Your users never connect to the server, only to Telegram, so pick a
+   region in **Europe**, close to Telegram's servers. Amsterdam and Frankfurt are the closest but
+   often have "Out of capacity" problems; Milan, Stockholm, Madrid, Marseille, Paris or Zurich work
+   almost as well. (Oracle has no region in Central Asia.)
 3. Verify the card. Oracle may place a small temporary hold that is returned.
 
 ## 2. Create the server
@@ -59,18 +63,37 @@ If you ever did pay for the same VM on a paid account, it would be about $36/mon
    - Image: **Change image → Ubuntu → Canonical Ubuntu 24.04** (the normal one, not "Minimal").
    - Shape: **Change shape → Ampere → VM.Standard.A1.Flex**, then set **2 OCPUs** and **12 GB memory**.
      Check that it says **Always Free-eligible**.
-4. **Networking:** keep the defaults (new virtual cloud network, new public subnet) and make sure
-   **Automatically assign public IPv4 address** is on. No ports need opening: the bot only makes
-   outgoing connections.
+4. **Networking:** create the network with Oracle's wizard first. When the network is created
+   inside this form, the public IP switch often stays locked.
+   - In a **new browser tab**: **☰ → Networking → Virtual cloud networks → Start VCN Wizard →
+     Create VCN with Internet Connectivity**, name it `yt-bot-vcn`, then **Next → Create**.
+   - Back in the VM form: **Select existing virtual cloud network → `yt-bot-vcn`**, subnet
+     **`public subnet-yt-bot-vcn`**, and switch on **Automatically assign public IPv4 address**.
+     If the network isn't listed, pick the compartment again or reload the page.
+   - No ports need opening: the bot only makes outgoing connections.
 5. **Add SSH keys:** choose **Generate a key pair for me** and click **Download private key**.
    Keep this file safe; it's the only way into the server.
 6. **Boot volume:** leave the default size (about 50 GB).
 7. Click **Create**. When the state turns green (**Running**), copy the **Public IP address**.
 
 **"Out of capacity for shape VM.Standard.A1.Flex"?** Oracle has no free ARM servers in that region
-right now, which is common. Try another **availability domain** in the placement section, try again
-later (early morning often works), or start with 1 OCPU / 6 GB and increase it later with
-**Edit → Shape**.
+right now, which is common. Click **Save as stack** so you can retry later in one click
+(**☰ → Developer Services → Resource Manager → Stacks → Apply**), try again at other times of day,
+try 1 OCPU / 6 GB, or use Plan B below today.
+
+### Plan B: the free micro VM
+
+Oracle's small x86 VM is also Always Free and usually has capacity. It's weaker (1/8 CPU, 1 GB RAM),
+so the bot runs one download at a time and MP3 conversion is slower, but it's enough for a small bot.
+You can move to an ARM server later: everything is in Docker and on GitHub.
+
+Create it like the ARM server above, with these differences:
+
+- **Shape:** **Change shape → Specialty and previous generation → VM.Standard.E2.1.Micro**.
+  It has a fixed size and shows **Always Free-eligible**.
+- **Image:** **Canonical Ubuntu 24.04**, as above (the x86 version is picked automatically).
+- After step 4, also do the extra **micro VM** step there (swap), and in step 5 add
+  `MAX_PARALLEL_DOWNLOADS=1` to `.env`.
 
 ## 3. Connect from Windows
 
@@ -108,6 +131,13 @@ docker compose version
 
 Docker starts automatically after every reboot.
 
+**Micro VM only:** 1 GB of RAM is tight, so add 2 GB of swap (disk space used as spare memory).
+It keeps rare memory spikes from crashing the bot:
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile && echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
 ## 5. Get the bot and build it
 
 ```bash
@@ -117,7 +147,8 @@ cp .env.example .env
 nano .env
 ```
 
-Set `BOT_TOKEN=...`, then save with **Ctrl+O, Enter** and exit with **Ctrl+X**. Then build the image.
+Set `BOT_TOKEN=...`. **On the micro VM**, also add a line `MAX_PARALLEL_DOWNLOADS=1`.
+Save with **Ctrl+O, Enter** and exit with **Ctrl+X**. Then build the image.
 This takes a few minutes the first time:
 
 ```bash

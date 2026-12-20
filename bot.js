@@ -12,7 +12,8 @@ if (!BOT_TOKEN) throw new Error("Set BOT_TOKEN in .env");
 // The public Bot API lets bots upload up to 50 MB. A self-hosted Bot API server
 // (BOT_API_ROOT=http://localhost:8081) raises that to 2000 MB.
 const MAX_BYTES = (BOT_API_ROOT ? 2000 : 50) * 1024 * 1024;
-const MAX_PARALLEL_DOWNLOADS = 2;
+// How many downloads run at the same time. Use 1 on a server with 1 GB of RAM.
+const MAX_PARALLEL_DOWNLOADS = Math.max(1, Number.parseInt(process.env.MAX_PARALLEL_DOWNLOADS, 10) || 2);
 const QUALITIES = [360, 480, 720, 1080];
 
 const bot = new Bot(BOT_TOKEN, BOT_API_ROOT ? { client: { apiRoot: BOT_API_ROOT } } : {});
